@@ -1,0 +1,19 @@
+.idea/
+.vscode/
+target/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+tmp-*.json
+.playwright-cli/
+logs/
+output/
+coverage/
+.DS_Store
+
+# Local runtime data
+backend/data/*
+!backend/data/.gitkeep

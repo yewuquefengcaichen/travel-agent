@@ -1,0 +1,31 @@
+server:
+  port: 39217
+
+spring:
+  application:
+    name: travel-agent
+  r2dbc:
+    url: ${TRAVEL_DB_URL:r2dbc:h2:file:///./data/travel_agent;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+  ai:
+    openai:
+      base-url: ${TRAVEL_AI_BASE_URL:http://localhost:8100}
+      api-key: ${TRAVEL_AI_API_KEY:demo-key}
+      chat:
+        options:
+          model: ${TRAVEL_AI_MODEL:gpt-5.4}
+          temperature: 0.7
+
+logging:
+  level:
+    com.resumeagent.travelagent: info
+
+travel:
+  ai:
+    mode: ${TRAVEL_AI_MODE:auto}
+  tools:
+    provider: ${TRAVEL_TOOL_PROVIDER:mock}

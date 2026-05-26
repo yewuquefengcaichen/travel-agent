@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "39217:39217"
+    environment:
+      TRAVEL_AI_BASE_URL: ${TRAVEL_AI_BASE_URL:-http://host.docker.internal:8100}
+      TRAVEL_AI_API_KEY: ${TRAVEL_AI_API_KEY:-demo-key}
+      TRAVEL_AI_MODEL: ${TRAVEL_AI_MODEL:-gpt-5.4}
+      TRAVEL_TOOL_PROVIDER: ${TRAVEL_TOOL_PROVIDER:-mock}
+    volumes:
+      - ./backend/data:/app/data
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "39218:39218"
+    depends_on:
+      - backend
