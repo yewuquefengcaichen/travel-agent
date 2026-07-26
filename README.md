@@ -23,6 +23,20 @@
 - 数据：H2 文件数据库，默认位于 `backend/data/`
 - RAG：本地 Markdown 知识库关键词检索
 
+## 项目截图
+
+首页工作台：
+
+![首页工作台](docs/images/travel-agent-home.png)
+
+结构化行程结果：
+
+![结构化行程结果](docs/images/travel-agent-result.png)
+
+移动端适配：
+
+![移动端适配](docs/images/travel-agent-mobile.png)
+
 ## 项目结构
 
 ```text
@@ -174,9 +188,14 @@ docker compose up --build
 ## 文档
 
 - [Agent 工作流](docs/agent-workflow.md)
+- [项目架构与请求链路](docs/project-architecture.md)
 - [SSE 协议](docs/sse-protocol.md)
 - [结构化输出](docs/structured-output.md)
 - [工具系统](docs/tool-system.md)
+- [项目演示流程](docs/demo-walkthrough.md)
+- [简历完善执行清单](docs/resume-action-plan.md)
+- [简历包装](docs/resume-packaging.md)
+- [面试项目卡片](docs/interview-project-card.md)
 - [v0.1.0 发布说明](docs/release-v0.1.0.md)
 
 ## 许可证

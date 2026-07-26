@@ -371,6 +371,31 @@
                   </div>
                 </div>
 
+                <section v-if="day.routeStops.length" class="route-map-card" aria-label="路线地图预览">
+                  <div class="route-map-head">
+                    <span>
+                      <Map :size="15" />
+                      路线预览
+                    </span>
+                    <small>{{ day.routeSummary }}</small>
+                  </div>
+                  <div class="route-map-canvas">
+                    <svg class="route-map-svg" viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true">
+                      <polyline :points="day.routePath" />
+                    </svg>
+                    <div
+                      v-for="stop in day.routeStops"
+                      :key="`${day.day}-${stop.index}-${stop.label}`"
+                      class="route-stop"
+                      :style="{ left: `${stop.x}%`, top: `${stop.y}%` }"
+                    >
+                      <i>{{ stop.index }}</i>
+                      <span>{{ stop.label }}</span>
+                      <small>{{ stop.time }}</small>
+                    </div>
+                  </div>
+                </section>
+
                 <footer class="day-notes">
                   <p>
                     <Navigation :size="15" />
@@ -610,7 +635,7 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
   BookOpen,
   Bot,
@@ -674,23 +699,26 @@ const modes = [
   { key: 'beast', label: 'BEAST 作战' }
 ]
 
-const viewMode = ref('atlas')
+const THEME_STORAGE_KEY = 'atlas-travel-agent-theme'
+const travelAsset = (filename) => new URL(`./assets/travel/${filename}`, import.meta.url).href
+
+const viewMode = ref(readSavedTheme())
 
 const travelImages = {
-  atlasHero: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=86',
-  voyageHero: 'https://images.pexels.com/photos/30503334/pexels-photo-30503334.jpeg?auto=compress&cs=tinysrgb&w=1800',
-  beastHero: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1800&q=86',
-  skyline: 'https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  hotpot: 'https://images.pexels.com/photos/13688385/pexels-photo-13688385.jpeg?auto=compress&cs=tinysrgb&w=900',
-  cable: 'https://images.pexels.com/photos/30503334/pexels-photo-30503334.jpeg?auto=compress&cs=tinysrgb&w=900',
-  train: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=900&q=85',
-  city: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=85',
-  nature: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85',
-  museum: 'https://images.unsplash.com/photo-1565060169187-5c89a0e49a7c?auto=format&fit=crop&w=900&q=85',
-  nightMarket: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=85',
-  assistantAtlas: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=900&q=85',
-  assistantVoyage: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=85',
-  assistantBeast: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?auto=format&fit=crop&w=900&q=85'
+  atlasHero: travelAsset('atlas-hero.jpg'),
+  voyageHero: travelAsset('voyage-hero.jpg'),
+  beastHero: travelAsset('beast-hero.jpg'),
+  skyline: travelAsset('skyline.jpg'),
+  hotpot: travelAsset('hotpot.jpg'),
+  cable: travelAsset('cable.jpg'),
+  train: travelAsset('train.jpg'),
+  city: travelAsset('city.jpg'),
+  nature: travelAsset('nature.jpg'),
+  museum: travelAsset('museum.jpg'),
+  nightMarket: travelAsset('night-market.jpg'),
+  assistantAtlas: travelAsset('assistant-atlas.jpg'),
+  assistantVoyage: travelAsset('assistant-voyage.jpg'),
+  assistantBeast: travelAsset('assistant-beast.jpg')
 }
 
 const presetImageMap = {
@@ -704,13 +732,32 @@ const presetImageMap = {
 }
 
 const activityImageRules = [
-  { keywords: ['火锅', '小吃', '美食', '餐', '吃', '夜市'], image: travelImages.hotpot },
-  { keywords: ['索道', '长江', '缆车', '交通'], image: travelImages.cable },
-  { keywords: ['高铁', '车站', '机场', '出发'], image: travelImages.train },
-  { keywords: ['博物馆', '展馆', '历史', '文物'], image: travelImages.museum },
-  { keywords: ['老街', '观景', '洪崖', '夜景', '步行街', '城市'], image: travelImages.skyline },
-  { keywords: ['山', '湖', '自然', '草甸'], image: travelImages.nature }
+  { keywords: ['长江索道', '索道', '缆车', '过江', '江景', '长江'], image: travelImages.cable, priority: 8 },
+  { keywords: ['高铁', '动车', '车站', '机场', '出发', '抵达', '交通枢纽'], image: travelImages.train, priority: 8 },
+  { keywords: ['火锅', '小吃', '美食', '餐', '吃', '夜市', '八一', '好吃街', '坡子街', '回民街'], image: travelImages.hotpot, priority: 7 },
+  { keywords: ['博物馆', '展馆', '历史', '文物', '城墙', '钟楼', '碑林', '兵马俑'], image: travelImages.museum, priority: 7 },
+  { keywords: ['洪崖洞', '解放碑', '观景', '夜景', '步行街', '城市', '老街', '街区', '太古里', 'IFS'], image: travelImages.skyline, priority: 6 },
+  { keywords: ['市集', '街市', '夜生活', '酒吧', '夜游', '烟火'], image: travelImages.nightMarket, priority: 6 },
+  { keywords: ['峨眉', '乐山', '山', '湖', '自然', '草甸', '雪山', '滇池', '公园', '徒步'], image: travelImages.nature, priority: 5 }
 ]
+
+const locationImageRules = [
+  { patterns: ['重庆北站', '重庆西站', '成都东站', '成都东', '高铁站', '机场'], image: travelImages.train },
+  { patterns: ['长江索道', '索道', '缆车'], image: travelImages.cable },
+  { patterns: ['洪崖洞', '解放碑', '来福士', '千厮门', '观音桥', '老街', '步行街', '城市博物馆'], image: travelImages.skyline },
+  { patterns: ['火锅', '好吃街', '八一', '坡子街', '回民街', '夜市', '小吃'], image: travelImages.hotpot },
+  { patterns: ['博物馆', '碑林', '钟楼', '城墙', '兵马俑', '展馆'], image: travelImages.museum },
+  { patterns: ['酒吧', '市集', '夜生活', '夜游'], image: travelImages.nightMarket },
+  { patterns: ['峨眉', '乐山', '滇池', '雪山', '草甸', '公园', '山'], image: travelImages.nature }
+]
+
+watch(viewMode, (mode) => {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, mode)
+  } catch {
+    // 浏览器禁用本地存储时保持默认主题即可。
+  }
+})
 
 const themeProfiles = {
   atlas: {
@@ -1095,6 +1142,7 @@ function normalizeStructuredDay(day) {
     ...(day.afternoonActivities || []).map((activity) => mapStructuredActivity(activity, '下午')),
     ...(day.eveningActivities || []).map((activity) => mapStructuredActivity(activity, '晚上'))
   ]
+  const routePreview = buildRoutePreview(allActivities)
   const weatherText = structuredResult.value?.weatherSummary || day.notes?.[0] || '天气待确认'
   const dayNumber = day.dayNumber || 1
   return {
@@ -1108,6 +1156,9 @@ function normalizeStructuredDay(day) {
     note: compactText(day.notes?.[0] || structuredResult.value?.riskWarnings?.[0] || '预留弹性时间，现场排队时优先调整低优先级活动', 80),
     walk: Math.max(1, Math.min(5, Math.ceil(allActivities.length / 2))),
     stars: allActivities.some((activity) => activity.weatherSensitive) ? '★★★★☆' : '★★★★★',
+    routeStops: routePreview.stops,
+    routePath: routePreview.path,
+    routeSummary: routePreview.summary,
     activities: allActivities
   }
 }
@@ -1134,15 +1185,70 @@ function mapStructuredActivity(activity, period) {
 }
 
 function resolveActivityImage(activity) {
-  const text = [
+  const text = normalizeMatchText([
     activity?.name,
     activity?.description,
     activity?.location,
     activity?.reason,
     ...(activity?.tags || [])
-  ].join(' ')
-  const matched = activityImageRules.find((rule) => rule.keywords.some((keyword) => text.includes(keyword)))
-  return matched?.image || travelImages.skyline
+  ].join(' '))
+
+  const locationMatch = locationImageRules.find((rule) =>
+    rule.patterns.some((pattern) => text.includes(normalizeMatchText(pattern)))
+  )
+  if (locationMatch) return locationMatch.image
+
+  const scoredMatch = activityImageRules
+    .map((rule) => ({
+      image: rule.image,
+      score: rule.keywords.reduce(
+        (total, keyword) => total + (text.includes(normalizeMatchText(keyword)) ? rule.priority || 1 : 0),
+        0
+      )
+    }))
+    .filter((rule) => rule.score > 0)
+    .sort((left, right) => right.score - left.score)[0]
+
+  return scoredMatch?.image || travelImages.skyline
+}
+
+function normalizeMatchText(value) {
+  return String(value || '').toLowerCase().replace(/\s+/g, '')
+}
+
+function readSavedTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return modes.some((mode) => mode.key === saved) ? saved : 'atlas'
+  } catch {
+    return 'atlas'
+  }
+}
+
+function buildRoutePreview(activities) {
+  const stops = activities
+    .filter((activity) => activity?.location || activity?.title)
+    .slice(0, 5)
+    .map((activity, index, list) => {
+      const denominator = Math.max(1, list.length - 1)
+      const x = 8 + (index / denominator) * 84
+      const yPattern = [64, 34, 54, 24, 44]
+      return {
+        index: index + 1,
+        x: Math.round(x),
+        y: yPattern[index] || 48,
+        label: compactText(activity.location || activity.title, 12),
+        time: compactText(activity.timeRange || activity.period, 12)
+      }
+    })
+
+  return {
+    stops,
+    path: stops.map((stop) => `${stop.x},${stop.y}`).join(' '),
+    summary: stops.length > 1
+      ? `${stops[0].label} → ${stops[stops.length - 1].label}`
+      : stops[0]?.label || '等待路线'
+  }
 }
 
 function toggleInterest(tag) {
